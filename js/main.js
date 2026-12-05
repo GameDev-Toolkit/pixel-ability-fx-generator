@@ -12,7 +12,7 @@ import {
     randomSeed,
     renderEffectFrames
 } from './AbilityEffect.js?v=13';
-import { LOOP_MOTIFS, LOOP_MOTIF_GROUPS } from './engine/LoopArt.js?v=3';
+import { LOOP_MOTIFS, LOOP_MOTIF_GROUPS } from './engine/LoopArt.js?v=4';
 
 const GIF_WORKER_URL = new URL('./gif.worker.js', import.meta.url).href;
 const GIF_TRANSPARENT_COLOR = 0x010203;
@@ -60,6 +60,7 @@ const atlasPreviewShell = document.querySelector('#atlasPreviewShell');
 const notice = document.querySelector('#notice');
 const particleShapePicker = document.querySelector('#particleShapePicker');
 const particleShapeValue = document.querySelector('#particleShapeValue');
+const strictSymmetryToggle = document.querySelector('#strictSymmetryToggle');
 const exportButtons = [...document.querySelectorAll('#exportAtlasBtn, #exportFramesBtn, #exportGifBtn')];
 
 const allGeometries = [...new Set(Object.values(FORMATIONS)
@@ -72,8 +73,8 @@ const allFlows = [...new Set(Object.values(FORMATIONS)
 const FORMATION_MOTIFS = {
     burst: {
         radial: 'starburst', cone: 'comet', axes: 'runicCross', spiral: 'spiral',
-        collapse: 'blackhole', eruption: 'fire', twin: 'infinity', spokes: 'sunwheel',
-        meteor: 'meteorRain', fissure: 'lightning', cascade: 'waterfall', orbitBreak: 'nova',
+        collapse: 'blackhole', eruption: 'fireOrb', twin: 'infinity', spokes: 'sunwheel',
+        meteor: 'comet', fissure: 'lightning', cascade: 'waterfall', orbitBreak: 'nova',
         crescent: 'eclipse', ricochet: 'shuriken', beam: 'radar', scatter: 'glitch'
     },
     barrier: {
@@ -84,9 +85,9 @@ const FORMATION_MOTIFS = {
     },
     aura: {
         halo: 'mandala', fountain: 'crystalBloom', spiral: 'rose', petals: 'daisy',
-        rain: 'rain', constellation: 'pentagram', helix: 'helix', tide: 'tide',
-        mist: 'smoke', pillars: 'vine', orbitLanes: 'tunnel', wavefront: 'waves',
-        leafVortex: 'leafVortex', pulseGrid: 'lissajous', comets: 'bladeWheel', swarm: 'aurora'
+        rain: 'vapor', constellation: 'pentagram', helix: 'helix', tide: 'water',
+        mist: 'vapor', pillars: 'vine', orbitLanes: 'tunnel', wavefront: 'waves',
+        leafVortex: 'vine', pulseGrid: 'lissajous', comets: 'shuriken', swarm: 'plasmaOrb'
     }
 };
 
@@ -385,13 +386,16 @@ const normalizeSeed = (value) => {
     return Math.min(MAX_SEED, Math.max(1, Math.trunc(numeric)));
 };
 
+let strictSymmetry = true;
+
 const generateFromControls = ({ freshSeed = false } = {}) => {
     const seed = freshSeed ? randomSeed() : normalizeSeed(seedInput.value);
     const recipe = createEffectRecipe({
         family: controls.family.value,
         element: controls.element.value,
         power: controls.power.value,
-        seed
+        seed,
+        strictSymmetry
     });
     applyRecipe(recipe);
     setNotice(`Variation ${recipe.seed} generated`, 'success');
@@ -661,6 +665,12 @@ bindStructureControls();
 
 generateButton.addEventListener('click', () => generateFromControls());
 newSeedButton.addEventListener('click', () => generateFromControls({ freshSeed: true }));
+strictSymmetryToggle.addEventListener('click', () => {
+    strictSymmetry = !strictSymmetry;
+    strictSymmetryToggle.textContent = strictSymmetry ? 'On' : 'Off';
+    strictSymmetryToggle.setAttribute('aria-pressed', strictSymmetry);
+    generateFromControls();
+});
 seedInput.addEventListener('change', () => generateFromControls());
 seedInput.addEventListener('input', () => {
     window.clearTimeout(seedInputTimer);
