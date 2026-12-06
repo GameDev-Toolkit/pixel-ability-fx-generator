@@ -3,6 +3,10 @@
 // frame(0) === frame(duration) and nothing is born or dies at the seam. All
 // motifs are drawn on a crisp pixel grid centred at (80, 80) of the
 // 160×160 canvas and never touch the outermost pixel border.
+import { SPRITE_MOTIF_GROUPS, isSpriteMotif, drawSpriteMotif } from './SpriteArt.js?v=2';
+
+export { SPRITE_MOTIF_KEYS, isSpriteMotif } from './SpriteArt.js?v=2';
+
 const TAU = Math.PI * 2;
 const CX = 80;
 const CY = 80;
@@ -81,6 +85,7 @@ const softDot = (context, x, y, size, color, alpha) => {
 };
 
 export const LOOP_MOTIF_GROUPS = [
+    ...SPRITE_MOTIF_GROUPS,
     { label: 'Original', motifs: {
         mandala: 'Petal mandala', sigil: 'Arcane sigil', orbit: 'Orbital rings',
         spiral: 'Spiral vortex', prism: 'Turning prism', lightning: 'Branch lightning',
@@ -1244,7 +1249,7 @@ const MOTIF_RENDERERS = Object.freeze({
 
 // Sanity check: every registered motif has a renderer.
 for (const motif of Object.keys(LOOP_MOTIFS)) {
-    if (!Object.hasOwn(MOTIF_RENDERERS, motif)) {
+    if (!Object.hasOwn(MOTIF_RENDERERS, motif) && !isSpriteMotif(motif)) {
         throw new Error(`Missing renderer for motif '${motif}'`);
     }
 }
@@ -1262,6 +1267,11 @@ export const drawLoopArt = (context, model, time) => {
     const motif = Object.hasOwn(LOOP_MOTIFS, recipe.motif) ? recipe.motif : 'mandala';
 
     resetDrawState(context);
+    if (isSpriteMotif(motif)) {
+        drawSpriteMotif(context, recipe, motif, angle);
+        resetDrawState(context);
+        return;
+    }
     drawOrbCore(context, recipe, angle, coreStyle(motif));
     MOTIF_RENDERERS[motif](context, recipe, angle);
     drawMotes(context, model, angle);

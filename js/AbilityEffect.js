@@ -1,4 +1,4 @@
-import { LOOP_MOTIFS, createLoopArtModel, drawLoopArt, ease } from './engine/LoopArt.js?v=4';
+import { LOOP_MOTIFS, SPRITE_MOTIF_KEYS, createLoopArtModel, drawLoopArt, ease, isSpriteMotif } from './engine/LoopArt.js?v=6';
 
 const TAU = Math.PI * 2;
 const BASE_SIZE = 160;
@@ -318,7 +318,11 @@ export const createEffectRecipe = ({
         glowStyle: choose(random, GLOW_STYLES),
         duration: between(random, ...durationRanges[familyKey]),
         looping: true,
-        motif: choose(random, Object.keys(LOOP_MOTIFS)),
+        // Cel-shaded sprite motifs are the default look; the older dot/line
+        // motifs stay available and are still picked on roughly one seed in three.
+        motif: random() < 0.68
+            ? choose(random, SPRITE_MOTIF_KEYS)
+            : choose(random, Object.keys(LOOP_MOTIFS).filter((key) => !isSpriteMotif(key))),
         density: powerData.density * between(random, 0.82, 1.18),
         scale: powerData.scale * between(random, 0.88, 1.1),
         brightness: powerData.brightness,
@@ -1179,7 +1183,8 @@ export class AbilityEffect {
             drawLoopArt(context, this.loopModel, time);
             const easedPhase = ease(((time / this.duration) % 1 + 1) % 1);
             const phase = easedPhase * TAU;
-            drawFormation(context, this.recipe, {
+            // Sprite motifs are self-contained: no formation overlay on top.
+            if (!isSpriteMotif(this.recipe.motif)) drawFormation(context, this.recipe, {
                 geometry: this.recipe.geometry,
                 radius: 14,
                 segments: 24,
@@ -1188,7 +1193,7 @@ export class AbilityEffect {
                 style: this.recipe.traceStyle,
                 fragmentation: 0
             });
-            if (this.recipe.hybrid) drawFormation(context, this.recipe, {
+            if (this.recipe.hybrid && !isSpriteMotif(this.recipe.motif)) drawFormation(context, this.recipe, {
                 geometry: this.recipe.secondaryGeometry,
                 radius: 24,
                 segments: 28,

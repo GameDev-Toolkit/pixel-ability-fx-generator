@@ -12,10 +12,10 @@ const samples = [];
 const size = 160;
 const framesPerLoop = 24;
 const motifKeys = Object.keys(LOOP_MOTIFS);
-if (motifKeys.length !== 50) failures.push(`expected 50 motifs, found ${motifKeys.length}`);
-const generatedMotifs = new Set(Array.from({ length: 2500 }, (_, index) =>
+if (motifKeys.length !== 74) failures.push(`expected 74 motifs, found ${motifKeys.length}`);
+const generatedMotifs = new Set(Array.from({ length: 4000 }, (_, index) =>
     createEffectRecipe({ seed: 40000 + index }).motif));
-if (generatedMotifs.size !== 50) failures.push(`seeded generation reached only ${generatedMotifs.size} motifs`);
+if (generatedMotifs.size !== 74) failures.push(`seeded generation reached only ${generatedMotifs.size} motifs`);
 
 const pixelsAt = (effect, time) => {
     const canvas = document.createElement('canvas');

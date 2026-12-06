@@ -11,8 +11,8 @@ import {
     createEffectRecipe,
     randomSeed,
     renderEffectFrames
-} from './AbilityEffect.js?v=13';
-import { LOOP_MOTIFS, LOOP_MOTIF_GROUPS } from './engine/LoopArt.js?v=4';
+} from './AbilityEffect.js?v=15';
+import { LOOP_MOTIFS, LOOP_MOTIF_GROUPS } from './engine/LoopArt.js?v=6';
 
 const GIF_WORKER_URL = new URL('./gif.worker.js', import.meta.url).href;
 const GIF_TRANSPARENT_COLOR = 0x010203;
@@ -70,24 +70,26 @@ const allFlows = [...new Set(Object.values(FORMATIONS)
     .flatMap((family) => Object.values(family))
     .flatMap((formation) => formation.flows))];
 
+// Each formation selects a cel-shaded sprite motif (see engine/SpriteArt.js);
+// the older dot/line motifs remain reachable from the motif selector.
 const FORMATION_MOTIFS = {
     burst: {
-        radial: 'starburst', cone: 'comet', axes: 'runicCross', spiral: 'spiral',
-        collapse: 'blackhole', eruption: 'fireOrb', twin: 'infinity', spokes: 'sunwheel',
-        meteor: 'comet', fissure: 'lightning', cascade: 'waterfall', orbitBreak: 'nova',
-        crescent: 'eclipse', ricochet: 'shuriken', beam: 'radar', scatter: 'glitch'
+        radial: 'fxBlast', cone: 'fxFlame', axes: 'fxStar', spiral: 'fxVortex',
+        collapse: 'fxVoid', eruption: 'fxFireball', twin: 'fxPulse', spokes: 'fxSun',
+        meteor: 'fxMagma', fissure: 'fxBolt', cascade: 'fxWave', orbitBreak: 'fxRing',
+        crescent: 'fxCrescent', ricochet: 'fxSlash', beam: 'fxPlasma', scatter: 'fxBlob'
     },
     barrier: {
-        orbit: 'orbit', polygon: 'sigil', broken: 'thornRing', satellites: 'chain',
-        braid: 'dna', diamondField: 'crystalCage', shell: 'prism', compass: 'clockwork',
-        wall: 'lattice', cage: 'octahedron', prism: 'tetrahedron', gates: 'portal',
-        swarm: 'plasma', hourglass: 'hourglass', cells: 'checker', arcArray: 'hexagram'
+        orbit: 'fxRing', polygon: 'fxShield', broken: 'fxMagma', satellites: 'fxBubble',
+        braid: 'fxVortex', diamondField: 'fxGem', shell: 'fxBubble', compass: 'fxSun',
+        wall: 'fxShield', cage: 'fxGem', prism: 'fxFrost', gates: 'fxVoid',
+        swarm: 'fxPlasma', hourglass: 'fxPulse', cells: 'fxCandy', arcArray: 'fxCrescent'
     },
     aura: {
-        halo: 'mandala', fountain: 'crystalBloom', spiral: 'rose', petals: 'daisy',
-        rain: 'vapor', constellation: 'pentagram', helix: 'helix', tide: 'water',
-        mist: 'vapor', pillars: 'vine', orbitLanes: 'tunnel', wavefront: 'waves',
-        leafVortex: 'vine', pulseGrid: 'lissajous', comets: 'shuriken', swarm: 'plasmaOrb'
+        halo: 'fxSun', fountain: 'fxDrop', spiral: 'fxVortex', petals: 'fxBloom',
+        rain: 'fxDrop', constellation: 'fxStar', helix: 'fxTornado', tide: 'fxWave',
+        mist: 'fxBlob', pillars: 'fxFlame', orbitLanes: 'fxRing', wavefront: 'fxWave',
+        leafVortex: 'fxTornado', pulseGrid: 'fxPulse', comets: 'fxSlash', swarm: 'fxCandy'
     }
 };
 
