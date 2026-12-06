@@ -1,25 +1,24 @@
-// Cel-shaded "sprite" renderer.
+// Cel-shaded sprite painters, the cell buffer and the motif registry.
 //
-// Unlike the dot/line motifs in LoopArt.js, every motif here is painted as a
-// filled shape on a 48x48 logical grid (one cell = 3x3 pixels of the 160x160
-// canvas): flat colour bands with hard pixel edges, a smooth coloured glow
-// behind the silhouette, and a few loose accents (bubbles, sparks, embers).
+// Every motif is painted as a filled shape on a 48x48 logical grid (one cell =
+// 3x3 pixels of the 160x160 canvas): flat colour bands with hard pixel edges
+// and a few loose accents (bubbles, sparks, embers). SpriteRender.js fits the
+// size, adds the settings-driven decorations and composites the glow.
 // The look follows classic game-ready pixel FX sheets: each effect has its own
 // silhouette (orb, wave, flame, bolt, crescent, gem, ...), not just a ball.
 //
 // Everything is a pure function of the loop angle (a full number of turns), so
 // frame(0) === frame(duration). All colours come from the recipe palette
 // (sorted light -> dark), so the element selector recolours every sprite.
-const TAU = Math.PI * 2;
+export const TAU = Math.PI * 2;
 const N = 48;
-const HALF = 24;
 const ORIGIN = 8;
 const BLOCK = 3;
-const WHITE = [255, 255, 255];
+export const WHITE = [255, 255, 255];
 
-const clamp = (value, low, high) => Math.max(low, Math.min(value, high));
-const frac = (value) => value - Math.floor(value);
-const angDist = (a, b) => Math.abs(((a - b + Math.PI) % TAU + TAU) % TAU - Math.PI);
+export const clamp = (value, low, high) => Math.max(low, Math.min(value, high));
+export const frac = (value) => value - Math.floor(value);
+export const angDist = (a, b) => Math.abs(((a - b + Math.PI) % TAU + TAU) % TAU - Math.PI);
 
 const randomFromSeed = (seed) => {
     let state = seed >>> 0;
@@ -54,8 +53,8 @@ const rgb = (hex) => {
     rgbCache.set(hex, cached);
     return cached;
 };
-const mix = (from, to, amount) => from.map((value, index) => Math.round(value + (to[index] - value) * amount)).slice(0, 3);
-const alpha = (color, value) => [color[0], color[1], color[2], Math.round(clamp(value, 0, 1) * 255)];
+export const mix = (from, to, amount) => from.map((value, index) => Math.round(value + (to[index] - value) * amount)).slice(0, 3);
+export const alpha = (color, value) => [color[0], color[1], color[2], Math.round(clamp(value, 0, 1) * 255)];
 const luma = (color) => 0.299 * color[0] + 0.587 * color[1] + 0.114 * color[2];
 
 const FALLBACK = ['#ffffff', '#ef8dff', '#a855f7', '#6422b8', '#20083d'];
@@ -69,18 +68,30 @@ const tonesOf = (recipe) => {
 };
 
 // -----------------------------------------------------------------------------
-// 48x48 cell buffer with blending and a few pixel primitives. Coordinates passed
-// to the primitives are relative to the sprite centre, in cells.
+// Square cell buffer (48x48 for display, larger for measuring) with blending and
+// a few pixel primitives. Coordinates passed to the primitives are relative to
+// the sprite centre, in cells.
 // -----------------------------------------------------------------------------
-class Cells {
-    constructor() {
-        this.data = new Uint8ClampedArray(N * N * 4);
+export class Cells {
+    constructor(size = N) {
+        this.n = size;
+        this.h = size / 2;
+        this.data = new Uint8ClampedArray(size * size * 4);
+        // Half-size of the window full-grid paint() calls scan; the renderer
+        // narrows it to the sprite's reach so large measuring grids stay cheap.
+        this.scan = this.h;
+    }
+
+    clear() {
+        this.data.fill(0);
+        return this;
     }
 
     put(i, j, color) {
-        if (i < 1 || j < 1 || i > N - 2 || j > N - 2) return;
+        const n = this.n;
+        if (i < 1 || j < 1 || i > n - 2 || j > n - 2) return;
         const d = this.data;
-        const k = (j * N + i) * 4;
+        const k = (j * n + i) * 4;
         const a = color.length > 3 ? color[3] : 255;
         if (a >= 255 || d[k + 3] === 0) {
             d[k] = color[0]; d[k + 1] = color[1]; d[k + 2] = color[2]; d[k + 3] = a;
@@ -95,35 +106,32 @@ class Cells {
     }
 
     paint(fn) {
-        for (let j = 0; j < N; j += 1) {
-            for (let i = 0; i < N; i += 1) {
-                const color = fn(i + 0.5 - HALF, j + 0.5 - HALF);
-                if (color) this.put(i, j, color);
-            }
-        }
+        this.paintBox(0, 0, this.scan, this.scan, fn);
     }
 
     // Bounded variants avoid scanning the full grid for small shapes.
     paintBox(cx, cy, rx, ry, fn) {
-        const i0 = Math.max(1, Math.floor(cx - rx + HALF));
-        const i1 = Math.min(N - 2, Math.ceil(cx + rx + HALF));
-        const j0 = Math.max(1, Math.floor(cy - ry + HALF));
-        const j1 = Math.min(N - 2, Math.ceil(cy + ry + HALF));
+        const n = this.n;
+        const h = this.h;
+        const i0 = Math.max(1, Math.floor(cx - rx + h));
+        const i1 = Math.min(n - 2, Math.ceil(cx + rx + h));
+        const j0 = Math.max(1, Math.floor(cy - ry + h));
+        const j1 = Math.min(n - 2, Math.ceil(cy + ry + h));
         for (let j = j0; j <= j1; j += 1) {
             for (let i = i0; i <= i1; i += 1) {
-                const color = fn(i + 0.5 - HALF, j + 0.5 - HALF);
+                const color = fn(i + 0.5 - h, j + 0.5 - h);
                 if (color) this.put(i, j, color);
             }
         }
     }
 
     dot(x, y, color) {
-        this.put(Math.floor(x + HALF), Math.floor(y + HALF), color);
+        this.put(Math.floor(x + this.h), Math.floor(y + this.h), color);
     }
 
     rect(x, y, w, h, color) {
-        const i0 = Math.round(x + HALF);
-        const j0 = Math.round(y + HALF);
+        const i0 = Math.round(x + this.h);
+        const j0 = Math.round(y + this.h);
         for (let j = 0; j < h; j += 1) for (let i = 0; i < w; i += 1) this.put(i0 + i, j0 + j, color);
     }
 
@@ -153,8 +161,8 @@ class Cells {
 
     // 3x3 hollow square (the little "bubble" accent).
     hollow(x, y, color) {
-        const i = Math.floor(x + HALF);
-        const j = Math.floor(y + HALF);
+        const i = Math.floor(x + this.h);
+        const j = Math.floor(y + this.h);
         for (let dj = -1; dj <= 1; dj += 1) {
             for (let di = -1; di <= 1; di += 1) if (di || dj) this.put(i + di, j + dj, color);
         }
@@ -162,25 +170,52 @@ class Cells {
 
     // Small diamond / plus-shaped spark.
     diamond(x, y, color, size = 1) {
-        const i = Math.floor(x + HALF);
-        const j = Math.floor(y + HALF);
+        const i = Math.floor(x + this.h);
+        const j = Math.floor(y + this.h);
         for (let dj = -size; dj <= size; dj += 1) {
             for (let di = -size; di <= size; di += 1) if (Math.abs(di) + Math.abs(dj) <= size) this.put(i + di, j + dj, color);
         }
     }
 
     cross(x, y, color, arm = 2) {
-        const i = Math.floor(x + HALF);
-        const j = Math.floor(y + HALF);
+        const i = Math.floor(x + this.h);
+        const j = Math.floor(y + this.h);
         for (let k = -arm; k <= arm; k += 1) { this.put(i + k, j, color); this.put(i, j + k, color); }
+    }
+
+    // Stamps a small pattern ('1' = colour, '2' = highlight) centred on (x, y).
+    stamp(x, y, rows, color, highlight) {
+        const i0 = Math.floor(x + this.h) - (rows[0].length >> 1);
+        const j0 = Math.floor(y + this.h) - (rows.length >> 1);
+        for (let j = 0; j < rows.length; j += 1) {
+            const row = rows[j];
+            for (let i = 0; i < row.length; i += 1) {
+                const cell = row.charCodeAt(i);
+                if (cell === 49) this.put(i0 + i, j0 + j, color);
+                else if (cell === 50) this.put(i0 + i, j0 + j, highlight);
+            }
+        }
+    }
+
+    // Alpha-composites another buffer of the same size on top of this one.
+    over(source, opacity = 1) {
+        const s = source.data;
+        const color = [0, 0, 0, 0];
+        const n = this.n;
+        for (let k = 0, p = 0; k < s.length; k += 4, p += 1) {
+            if (s[k + 3] === 0) continue;
+            color[0] = s[k]; color[1] = s[k + 1]; color[2] = s[k + 2];
+            color[3] = s[k + 3] * opacity;
+            this.put(p % n, (p / n) | 0, color);
+        }
     }
 }
 
-const polar = (angle, radius) => [Math.cos(angle) * radius, Math.sin(angle) * radius];
-const rotate = (x, y, angle) => [x * Math.cos(angle) - y * Math.sin(angle), x * Math.sin(angle) + y * Math.cos(angle)];
+export const polar = (angle, radius) => [Math.cos(angle) * radius, Math.sin(angle) * radius];
+export const rotate = (x, y, angle) => [x * Math.cos(angle) - y * Math.sin(angle), x * Math.sin(angle) + y * Math.cos(angle)];
 
 // Union of circles walking along a centreline: smooth teardrop / flame bodies.
-const chainBody = (points) => (x, y, grow = 0, shiftY = 0) => {
+export const chainBody = (points) => (x, y, grow = 0, shiftY = 0) => {
     for (const [cx, cy, r] of points) {
         if (Math.hypot(x - cx, y - cy - shiftY) <= r + grow) return true;
     }
@@ -575,7 +610,7 @@ const paintFlame = (s) => {
     s.glow = [T[2], 2.1];
 };
 
-const distToSegment = (x, y, [ax, ay], [bx, by]) => {
+export const distToSegment = (x, y, [ax, ay], [bx, by]) => {
     const dx = bx - ax;
     const dy = by - ay;
     const t = clamp(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1), 0, 1);
@@ -937,7 +972,7 @@ export const SPRITE_MOTIF_GROUPS = [
     } }
 ];
 
-const SPRITE_PAINTERS = Object.freeze({
+const SPRITE_PAINTERS = ({
     fxBubble: paintBubble, fxVoid: paintVoid, fxPlasma: paintPlasma, fxWave: paintWave,
     fxFrost: paintFrost, fxMagma: paintMagma, fxFireball: paintFireball, fxPulse: paintPulse,
     fxBlob: paintBlob, fxSun: paintSun, fxCandy: paintCandy,
@@ -947,111 +982,20 @@ const SPRITE_PAINTERS = Object.freeze({
     fxVortex: paintVortex
 });
 
-export const SPRITE_MOTIF_KEYS = Object.freeze(Object.keys(SPRITE_PAINTERS));
+export const SPRITE_MOTIF_KEYS = Object.keys(SPRITE_PAINTERS);
 export const isSpriteMotif = (motif) => Object.hasOwn(SPRITE_PAINTERS, motif);
 
-// -----------------------------------------------------------------------------
-// Compositing: soft glow (bilinear-upscaled) under crisp 3x3 pixel blocks.
-// -----------------------------------------------------------------------------
-const makeCanvas = () => {
-    const canvas = typeof document !== 'undefined' ? document.createElement('canvas') : new OffscreenCanvas(N, N);
-    canvas.width = N;
-    canvas.height = N;
-    return canvas;
-};
-
-let spriteCanvas;
-let glowCanvas;
-const surfaces = () => {
-    if (!spriteCanvas) {
-        spriteCanvas = makeCanvas();
-        glowCanvas = makeCanvas();
-    }
-    return { sprite: spriteCanvas.getContext('2d'), glow: glowCanvas.getContext('2d') };
-};
-
-const BLUR_RADIUS = 3;
-const boxBlur = (field, scratch) => {
-    const size = BLUR_RADIUS * 2 + 1;
-    for (let j = 0; j < N; j += 1) {
-        let sum = 0;
-        for (let i = -BLUR_RADIUS; i <= BLUR_RADIUS; i += 1) sum += i >= 0 && i < N ? field[j * N + i] : 0;
-        for (let i = 0; i < N; i += 1) {
-            scratch[j * N + i] = sum / size;
-            const add = i + BLUR_RADIUS + 1;
-            const drop = i - BLUR_RADIUS;
-            if (add < N) sum += field[j * N + add];
-            if (drop >= 0) sum -= field[j * N + drop];
-        }
-    }
-    for (let i = 0; i < N; i += 1) {
-        let sum = 0;
-        for (let j = -BLUR_RADIUS; j <= BLUR_RADIUS; j += 1) sum += j >= 0 && j < N ? scratch[j * N + i] : 0;
-        for (let j = 0; j < N; j += 1) {
-            field[j * N + i] = sum / size;
-            const add = j + BLUR_RADIUS + 1;
-            const drop = j - BLUR_RADIUS;
-            if (add < N) sum += scratch[add * N + i];
-            if (drop >= 0) sum -= scratch[drop * N + i];
-        }
+// Lets additional painter modules (SpriteMore.js) add motifs to the registry.
+export const registerSprites = (groups, painters) => {
+    SPRITE_MOTIF_GROUPS.push(...groups);
+    for (const [key, painter] of Object.entries(painters)) {
+        SPRITE_PAINTERS[key] = painter;
+        SPRITE_MOTIF_KEYS.push(key);
     }
 };
 
-const buildGlow = (cells, color, gain, pulse) => {
-    const field = new Float32Array(N * N);
-    const scratch = new Float32Array(N * N);
-    for (let k = 0; k < N * N; k += 1) field[k] = cells.data[k * 4 + 3] / 255;
-    boxBlur(field, scratch);
-    boxBlur(field, scratch);
-    boxBlur(field, scratch);
-    const out = new Uint8ClampedArray(N * N * 4);
-    for (let j = 0; j < N; j += 1) {
-        for (let i = 0; i < N; i += 1) {
-            const edge = Math.min(1, Math.min(i, j, N - 1 - i, N - 1 - j) / 5);
-            const v = Math.min(1, field[j * N + i] * gain * pulse) ** 1.5 * 0.72 * edge;
-            const k = (j * N + i) * 4;
-            out[k] = color[0]; out[k + 1] = color[1]; out[k + 2] = color[2]; out[k + 3] = Math.round(v * 255);
-        }
-    }
-    return out;
-};
+export const getSpritePainter = (motif) => (Object.hasOwn(SPRITE_PAINTERS, motif) ? SPRITE_PAINTERS[motif] : paintBubble);
 
-export const spriteRadius = (recipe) => clamp(
-    (recipe.radius || 55) * (recipe.scale || 1) * 0.77 / 3 * 0.92, 10.5, 14.8
-);
+// Shared with the frame renderer (SpriteRender.js).
+export { N as GRID_SIZE, ORIGIN as GRID_ORIGIN, BLOCK as GRID_BLOCK, tonesOf, randomFromSeed, hashString, luma, rgb };
 
-export const drawSpriteMotif = (context, recipe, motif, angle) => {
-    const painter = SPRITE_PAINTERS[motif];
-    const cells = new Cells();
-    const state = {
-        g: cells,
-        T: tonesOf(recipe),
-        R: spriteRadius(recipe),
-        a: angle,
-        f: frac(angle / TAU),
-        dir: recipe.direction || 1,
-        rng: randomFromSeed((recipe.seed ^ hashString(motif)) >>> 0),
-        recipe,
-        glow: null
-    };
-    state.glow = [state.T[2], 1.6];
-    painter(state);
-
-    const { sprite, glow } = surfaces();
-    // Pull the halo colour toward a saturated mid tone so very light palettes
-    // (frost, radiance) still read as a coloured glow instead of white fog.
-    const glowColor = mix(state.glow[0], state.T[2], 0.45);
-    const gain = state.glow[1];
-    const pulse = 0.88 + 0.12 * Math.sin(angle);
-    glow.putImageData(new ImageData(buildGlow(cells, glowColor, gain, pulse), N, N), 0, 0);
-    sprite.putImageData(new ImageData(cells.data, N, N), 0, 0);
-
-    const size = N * BLOCK;
-    const previousSmoothing = context.imageSmoothingEnabled;
-    context.globalAlpha = 1;
-    context.imageSmoothingEnabled = true;
-    context.drawImage(glowCanvas, ORIGIN, ORIGIN, size, size);
-    context.imageSmoothingEnabled = false;
-    context.drawImage(spriteCanvas, ORIGIN, ORIGIN, size, size);
-    context.imageSmoothingEnabled = previousSmoothing;
-};

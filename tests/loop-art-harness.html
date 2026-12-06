@@ -4,18 +4,18 @@
 <body data-status="running">
 <pre id="result">Checking seamless loops…</pre>
 <script type="module">
-import { AbilityEffect, createEffectRecipe, renderEffectFrames } from '../js/AbilityEffect.js';
-import { LOOP_MOTIFS } from '../js/engine/LoopArt.js';
+import { AbilityEffect, createEffectRecipe, renderEffectFrames } from '../js/AbilityEffect.js?v=20';
+import { LOOP_MOTIFS } from '../js/engine/LoopArt.js?v=11';
 
 const failures = [];
 const samples = [];
 const size = 160;
 const framesPerLoop = 24;
 const motifKeys = Object.keys(LOOP_MOTIFS);
-if (motifKeys.length !== 74) failures.push(`expected 74 motifs, found ${motifKeys.length}`);
+if (motifKeys.length !== 70) failures.push(`expected 70 motifs, found ${motifKeys.length}`);
 const generatedMotifs = new Set(Array.from({ length: 4000 }, (_, index) =>
     createEffectRecipe({ seed: 40000 + index }).motif));
-if (generatedMotifs.size !== 74) failures.push(`seeded generation reached only ${generatedMotifs.size} motifs`);
+if (generatedMotifs.size !== 70) failures.push(`seeded generation reached only ${generatedMotifs.size} motifs`);
 
 const pixelsAt = (effect, time) => {
     const canvas = document.createElement('canvas');

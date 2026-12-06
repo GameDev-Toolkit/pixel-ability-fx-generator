@@ -35,8 +35,9 @@ Everything is rendered locally with the Canvas 2D API. There is no account, back
 ## Highlights
 
 - **Deterministic generation** — the same seed and options recreate the same effect.
-- **24 cel-shaded sprite motifs** — flat-shaded pixel sprites with hard colour bands, a soft glow and loose accents (bubbles, sparks, embers), built in [`js/engine/SpriteArt.js`](./js/engine/SpriteArt.js). Eleven orbs (bubble, void, plasma, wave, frost, magma, fireball, pulse, blob, sun, candy) plus thirteen other silhouettes (flame, bolt, crescent, gem, ring, star, shield, bloom, tornado, slash, blast, drop, vortex). They are the default look and recolour with the element palette.
-- **74 visual motifs in total** — the sprite motifs plus the original dot/line designs: celestial, runic, crystalline, organic, elemental, spatial, and arcade patterns. Every motif has its own shape construction and periodic animation.
+- **70 cel-shaded sprite motifs** — flat-shaded pixel sprites with hard colour bands, a soft glow and loose accents (bubbles, sparks, embers), built in [`js/engine/SpriteArt.js`](./js/engine/SpriteArt.js), [`js/engine/SpriteMore.js`](./js/engine/SpriteMore.js) and [`js/engine/SpriteExtra.js`](./js/engine/SpriteExtra.js). Orbs (bubble, void, plasma, frost, magma, fireball, sun, candy, ...), elements (flame, bolt, wave, tornado, wind, geyser, fire ring, ...), objects (crescent, gem, shield, sword, wings, potion, bomb, shuriken, hourglass, lantern, gears, ...) and creatures and nature (ghost, butterfly, mushroom, lotus, dandelion, vines, ...). Every sprite recolours with the element palette and loops seamlessly.
+- **Always inside the frame** — [`js/engine/SpriteRender.js`](./js/engine/SpriteRender.js) measures each sprite over its whole cycle and fits its size, so nothing is clipped at the frame border.
+- **Settings shape the sprite** — the geometry and trace style draw a rotating ring of marks; the secondary formation adds orbiting mini sprites with a second trace ring; the particle kit and shape set the particle stamps; the flow moves particles outward, inward, up, down, sideways or in orbit; the timing style reshapes the motion (stepped, doubled, slow build, echo trail); power sets size, brightness and glow; strict symmetry pairs every decoration. Each seed also picks a tone style, an optional dark outline and a mirrored pose.
 - **Seamless animation** — motion is computed from a periodic phase, and exported frames sample `[0, 1)` without duplicating the first frame or adding an empty final frame.
 - **48 formation options** — 16 for each of the Impact, Barrier, and Aura families. Each selects a distinct matching motif and its detail geometry; two additional motifs are available from the motif selector.
 - **10 elemental palettes** — Fire, Frost, Nature, Earth, Storm, Arcane, Shadow, Radiance, Blood, and Tide.
@@ -53,7 +54,7 @@ Everything is rendered locally with the Canvas 2D API. There is no account, back
 | Effect families | Impact / AoE, Ward / Barrier, Aura / Restore |
 | Power levels | Restrained, Standard, Mythic |
 | Element palettes | 10 curated five-color palettes |
-| Visual motifs | 74 designs in ten groups (24 cel-shaded sprites), with periodic motion |
+| Visual motifs | 70 cel-shaded sprites in six groups, with periodic motion |
 | Formations | 48 options that select a motif and detail geometry |
 | Trace styles | Pixels, dashes, shards, clusters, sparks, chains, streaks, paired marks, checker patterns, spray, and beads |
 | Particle control | 18 mixed particle kits plus direct shape selection |
@@ -214,7 +215,7 @@ The harness prints a JSON report and sets `"passed": true` when all checks succe
 
 Because these tests use Canvas APIs, they run in a browser rather than a Node.js test runner.
 
-Open `tests/loop-art-harness.html` for dedicated seam checks across all 74 motifs and three seeds each. It checks exact periodicity, the visible transition from the last exported frame to the first, non-empty frames, transparent frame edges, distinct rendered frames, and export dimensions. `tests/motif-gallery.html` shows all 74 motifs together for visual review, and `tests/sprite-gallery.html` shows the sprite motifs as animation strips (query: `?element=fire&group=Sprite forms&frames=8`).
+Open `tests/loop-art-harness.html` for dedicated seam checks across all 70 motifs and three seeds each. It checks exact periodicity, the visible transition from the last exported frame to the first, non-empty frames, transparent frame edges, distinct rendered frames, and export dimensions. `tests/motif-gallery.html` shows all 70 motifs together for visual review, and `tests/sprite-gallery.html` shows the sprite motifs as animation strips (query: `?element=fire&group=Sprite forms&frames=8`; add `&vary=1` to give each motif its own seed and decorations).
 
 ## Deploying to GitHub Pages
 

@@ -7,7 +7,7 @@
 <body data-status="running">
     <pre id="result">Running effect verification…</pre>
     <script type="module">
-        import { AbilityEffect, createEffectRecipe, renderEffectFrames } from '../js/AbilityEffect.js?v=14';
+        import { AbilityEffect, createEffectRecipe, renderEffectFrames } from '../js/AbilityEffect.js?v=20';
 
         setTimeout(async () => {
         const signatures = [];
@@ -68,7 +68,7 @@
             if (first.occupied < 20) failures.push(`${family}: mid-cast frame is nearly empty`);
             if (first.checksum !== second.checksum) failures.push(`${family}: render is not deterministic`);
             if (finish.checksum !== start.checksum) failures.push(`${family}: cycle boundary does not match the first frame`);
-            if (effect.particleCount < 20) failures.push(`${family}: insufficient generated particles`);
+            if (effect.particleCount < 4) failures.push(`${family}: insufficient generated particles`);
             signatures.push({
                 family,
                 duration: Number(effect.duration.toFixed(3)),

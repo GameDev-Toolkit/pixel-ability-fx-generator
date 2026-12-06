@@ -1,4 +1,4 @@
-import { LOOP_MOTIFS, SPRITE_MOTIF_KEYS, createLoopArtModel, drawLoopArt, ease, isSpriteMotif } from './engine/LoopArt.js?v=6';
+import { LOOP_MOTIFS, createLoopArtModel, drawLoopArt } from './engine/LoopArt.js?v=11';
 
 const TAU = Math.PI * 2;
 const BASE_SIZE = 160;
@@ -318,11 +318,7 @@ export const createEffectRecipe = ({
         glowStyle: choose(random, GLOW_STYLES),
         duration: between(random, ...durationRanges[familyKey]),
         looping: true,
-        // Cel-shaded sprite motifs are the default look; the older dot/line
-        // motifs stay available and are still picked on roughly one seed in three.
-        motif: random() < 0.68
-            ? choose(random, SPRITE_MOTIF_KEYS)
-            : choose(random, Object.keys(LOOP_MOTIFS).filter((key) => !isSpriteMotif(key))),
+        motif: choose(random, Object.keys(LOOP_MOTIFS)),
         density: powerData.density * between(random, 0.82, 1.18),
         scale: powerData.scale * between(random, 0.88, 1.1),
         brightness: powerData.brightness,
@@ -1180,28 +1176,8 @@ export class AbilityEffect {
 
         const safeTime = clamp(time, 0, this.duration);
         if (this.recipe.looping !== false) {
-            drawLoopArt(context, this.loopModel, time);
-            const easedPhase = ease(((time / this.duration) % 1 + 1) % 1);
-            const phase = easedPhase * TAU;
             // Sprite motifs are self-contained: no formation overlay on top.
-            if (!isSpriteMotif(this.recipe.motif)) drawFormation(context, this.recipe, {
-                geometry: this.recipe.geometry,
-                radius: 14,
-                segments: 24,
-                alpha: 0.24,
-                phase,
-                style: this.recipe.traceStyle,
-                fragmentation: 0
-            });
-            if (this.recipe.hybrid && !isSpriteMotif(this.recipe.motif)) drawFormation(context, this.recipe, {
-                geometry: this.recipe.secondaryGeometry,
-                radius: 24,
-                segments: 28,
-                alpha: 0.17,
-                phase: -phase,
-                style: this.recipe.secondaryTraceStyle,
-                fragmentation: 0
-            });
+            drawLoopArt(context, this.loopModel, time);
         } else if (this.recipe.family === 'burst') this.drawBurst(context, safeTime);
         else if (this.recipe.family === 'barrier') this.drawBarrier(context, safeTime);
         else this.drawAura(context, safeTime);

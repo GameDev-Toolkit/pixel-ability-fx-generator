@@ -23,9 +23,8 @@
 </div>
 <div id="gallery"></div>
 <script type="module">
-import { AbilityEffect, createEffectRecipe, ELEMENTS } from '../js/AbilityEffect.js';
-import { LOOP_MOTIF_GROUPS } from '../js/engine/LoopArt.js';
-import { SPRITE_MOTIF_GROUPS } from '../js/engine/SpriteArt.js';
+import { AbilityEffect, createEffectRecipe, ELEMENTS } from '../js/AbilityEffect.js?v=20';
+import { LOOP_MOTIF_GROUPS } from '../js/engine/LoopArt.js?v=11';
 
 const params = new URLSearchParams(location.search);
 const element = document.querySelector('#element');
@@ -34,7 +33,7 @@ element.value = params.get('element') || 'frost';
 document.querySelector('#seed').value = params.get('seed') || 734211;
 document.querySelector('#frames').value = params.get('frames') || 8;
 const groupSelect = document.querySelector('#group');
-const groups = params.get('all') ? LOOP_MOTIF_GROUPS : SPRITE_MOTIF_GROUPS;
+const groups = LOOP_MOTIF_GROUPS;
 for (const group of groups) groupSelect.append(new Option(group.label, group.label));
 groupSelect.value = params.get('group') || 'all';
 
@@ -52,7 +51,9 @@ const render = () => {
             const caption = document.createElement('span');
             caption.textContent = label;
             row.append(caption);
-            const recipe = { ...createEffectRecipe({ seed, element: element.value }), motif };
+            // ?vary=1 gives each motif its own seed, so decorations and style variants differ.
+            const motifSeed = params.get('vary') ? seed + motif.length * 131 + label.charCodeAt(0) * 17 : seed;
+            const recipe = { ...createEffectRecipe({ seed: motifSeed, element: element.value }), motif };
             const effect = new AbilityEffect(recipe);
             for (let index = 0; index < frames; index += 1) {
                 const canvas = document.createElement('canvas');

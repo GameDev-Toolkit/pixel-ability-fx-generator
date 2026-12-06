@@ -11,8 +11,8 @@ import {
     createEffectRecipe,
     randomSeed,
     renderEffectFrames
-} from './AbilityEffect.js?v=15';
-import { LOOP_MOTIFS, LOOP_MOTIF_GROUPS } from './engine/LoopArt.js?v=6';
+} from './AbilityEffect.js?v=20';
+import { FORMATION_MOTIFS, LOOP_MOTIFS, LOOP_MOTIF_GROUPS } from './engine/LoopArt.js?v=11';
 
 const GIF_WORKER_URL = new URL('./gif.worker.js', import.meta.url).href;
 const GIF_TRANSPARENT_COLOR = 0x010203;
@@ -69,29 +69,6 @@ const allGeometries = [...new Set(Object.values(FORMATIONS)
 const allFlows = [...new Set(Object.values(FORMATIONS)
     .flatMap((family) => Object.values(family))
     .flatMap((formation) => formation.flows))];
-
-// Each formation selects a cel-shaded sprite motif (see engine/SpriteArt.js);
-// the older dot/line motifs remain reachable from the motif selector.
-const FORMATION_MOTIFS = {
-    burst: {
-        radial: 'fxBlast', cone: 'fxFlame', axes: 'fxStar', spiral: 'fxVortex',
-        collapse: 'fxVoid', eruption: 'fxFireball', twin: 'fxPulse', spokes: 'fxSun',
-        meteor: 'fxMagma', fissure: 'fxBolt', cascade: 'fxWave', orbitBreak: 'fxRing',
-        crescent: 'fxCrescent', ricochet: 'fxSlash', beam: 'fxPlasma', scatter: 'fxBlob'
-    },
-    barrier: {
-        orbit: 'fxRing', polygon: 'fxShield', broken: 'fxMagma', satellites: 'fxBubble',
-        braid: 'fxVortex', diamondField: 'fxGem', shell: 'fxBubble', compass: 'fxSun',
-        wall: 'fxShield', cage: 'fxGem', prism: 'fxFrost', gates: 'fxVoid',
-        swarm: 'fxPlasma', hourglass: 'fxPulse', cells: 'fxCandy', arcArray: 'fxCrescent'
-    },
-    aura: {
-        halo: 'fxSun', fountain: 'fxDrop', spiral: 'fxVortex', petals: 'fxBloom',
-        rain: 'fxDrop', constellation: 'fxStar', helix: 'fxTornado', tide: 'fxWave',
-        mist: 'fxBlob', pillars: 'fxFlame', orbitLanes: 'fxRing', wavefront: 'fxWave',
-        leafVortex: 'fxTornado', pulseGrid: 'fxPulse', comets: 'fxSlash', swarm: 'fxCandy'
-    }
-};
 
 let baseRecipe;
 let activeEffect;
@@ -211,7 +188,7 @@ const populateStaticControls = () => {
         for (const [key, label] of Object.entries(group.motifs)) options.append(new Option(label, key));
         controls.motif.append(options);
     }
-    controls.motif.value = 'mandala';
+    controls.motif.value = 'fxBubble';
     setSelectOptions(controls.geometry, allGeometries.map((key) => [key, prettyLabel(key)]), 'circle');
     setSelectOptions(controls.secondaryGeometry, allGeometries.map((key) => [key, prettyLabel(key)]), 'ellipse');
     setSelectOptions(controls.trace, TRACE_STYLES.map((key) => [key, prettyLabel(key)]), 'pixels');
@@ -331,7 +308,7 @@ const updateRecipeReadout = () => {
     recipeElement.textContent = ELEMENTS[baseRecipe.element]?.label ?? prettyLabel(baseRecipe.element);
     durationStat.textContent = `${activeEffect.duration.toFixed(1)}s`;
     particleStat.textContent = activeEffect.particleCount;
-    layerStat.textContent = baseRecipe.motif === 'orbit' || baseRecipe.motif === 'waves' ? 3 : 2;
+    layerStat.textContent = baseRecipe.layers;
     symmetryStat.textContent = `${baseRecipe.symmetry}-way`;
     paletteSwatches.replaceChildren();
     const palette = Array.isArray(baseRecipe.palette) ? baseRecipe.palette : [];
@@ -718,6 +695,6 @@ applyRecipe({
     particleShapes: [...PARTICLE_KITS.crystals],
     flow: 'outward',
     temporalStyle: 'instant',
-    motif: 'mandala'
+    motif: 'fxFireball'
 });
 requestAnimationFrame(animationLoop);
